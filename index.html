@@ -278,4 +278,77 @@ $('home').onclick=()=>{stop();$('res').classList.add('hide');$('menu').classList
 <script src="songs-1.js"></script>
 <script src="songs-2.js"></script>
 <script src="songs-3.js"></script>
+ <script>
+(() => {
+  const LOBBY_KEY = 'gr_lobby_last_song';
+  let lastSong = null;
+
+  try {
+    lastSong = localStorage.getItem(LOBBY_KEY);
+  } catch (_) {}
+
+  const lobbyAudio = new Audio();
+  lobbyAudio.loop = true;
+
+  function collectSongs() {
+    const list = [];
+    // Ambil sumber audio jika ada elemen <audio> atau <source>
+    document.querySelectorAll('audio').forEach((a) => {
+      if (a.src) list.push({ name: a.dataset.title || a.src, src: a.src });
+      a.querySelectorAll('source').forEach((s) => {
+        if (s.src) list.push({ name: s.dataset.title || s.src, src: s.src });
+      });
+    });
+    return list;
+  }
+
+  function setLastSong(val) {
+    if (!val) return;
+    lastSong = String(val);
+    try {
+      localStorage.setItem(LOBBY_KEY, lastSong);
+    } catch (_) {}
+  }
+
+  function playLobby() {
+    const songs = collectSongs();
+    const targetSrc = lastSong || (songs[0] && songs[0].src);
+    if (!targetSrc) return;
+
+    if (lobbyAudio.src !== targetSrc) {
+      lobbyAudio.src = targetSrc;
+      lobbyAudio.currentTime = 0;
+    }
+    lobbyAudio.play().catch(() => {});
+  }
+
+  function pauseLobby() {
+    lobbyAudio.pause();
+  }
+
+  // Saat klik item lagu di #list (lobby), catat & hentikan lagu lobby saat mulai main
+  document.addEventListener('click', (e) => {
+    const item = e.target.closest('#list button, #list .btn, #list div');
+    if (item) {
+      const txt = (item.innerText || '').trim();
+      const found = collectSongs().find((s) => txt && txt.toLowerCase().includes(String(s.name).toLowerCase()));
+      if (found) setLastSong(found.src);
+      pauseLobby();
+    }
+
+    // Saat kembali ke lobby via tombol #x atau #home
+    if (e.target.closest('#x, #home')) {
+      setTimeout(playLobby, 50);
+    }
+  }, true);
+
+  // Coba putar saat interaksi pertama di lobby jika #menu terlihat
+  document.addEventListener('pointerdown', () => {
+    const menu = document.getElementById('menu');
+    if (menu && !menu.classList.contains('hide')) {
+      playLobby();
+    }
+  }, { passive: true });
+})();
+ </script>
 </body></html>
